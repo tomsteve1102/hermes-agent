@@ -12,6 +12,10 @@ from hermes_state_runtime import RuntimeStoreError
 
 logger = logging.getLogger(__name__)
 
+# 本地补丁（2026-11-17）：群会话的 authority 可能不带 profile_id，回落到 profile home 时
+# 只警告一次，别每轮刷日志。
+_OWNER_FALLBACK_WARNED: set[str] = set()
+
 CREATE_FIELDS = frozenset({'request_id', 'source', 'cwd', 'model', 'toolsets',
                            'provider', 'base_url', 'reasoning', 'max_turns', 'ignore_rules', 'api_key', 'editor',
                            'yolo', 'safe_mode', 'ignore_user_config',
@@ -1154,6 +1158,16 @@ def policy_scope(policy, *, authority=None, home=None):
         active = replace(policy, toolsets=policy.current_toolsets(policy.config(authority, secrets=False)))
     cwd_token = set_session_cwd(policy.cwd)
     owner = home if home is not None else getattr(authority, 'profile_id', None)
+    if owner is None:
+        # 本地补丁（2026-11-17）：群会话的 authority 不带 profile_id，upstream ad90be9b08 之后
+        # bind_terminal_policy 会因此装 refusal，restore_turn_cwd 在每轮开头就抛
+        # TerminalPolicyUnavailable —— 整轮起不来，不只是"群里没有终端工具"。
+        # 回落到本进程的 profile home，行为等价于"这个 policy 属于当前 profile"。
+        from hermes_constants import get_hermes_home
+        owner = str(get_hermes_home())
+        if owner not in _OWNER_FALLBACK_WARNED:
+            _OWNER_FALLBACK_WARNED.add(owner)
+            logger.warning("policy_scope: authority carried no profile_id; bound terminal policy to %s", owner)
     terminal_token = bind_terminal_policy(terminal, profile_home=owner)
     policy_token = _ACTIVE_POLICY.set(active)
     from gateway.session_local_editor import editor_scope

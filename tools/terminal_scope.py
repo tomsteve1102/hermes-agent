@@ -487,10 +487,18 @@ def install_source_sandbox_scope(source: Any) -> Iterator[None]:
     policy = read_source_policy()
     if source_needs_sandbox(source, policy):
         try:
+            # 本地补丁（2026-11-17）：沙箱策略属于当前会话的 profile，必须显式声明 owner。
+            # 否则 set_terminal_scope 在已绑定的 scope 里调用时 owns_bound_scope(None)=False，
+            # 抛 ScopeSwitchRefused → 这里 catch 成 refusal scope → 群里每轮 restore_turn_cwd
+            # 都抛 TerminalPolicyUnavailable，整轮起不来。
+            from hermes_scope import current_scope
+            bound = current_scope()
+            owner = bound.agent if (bound is not None and getattr(bound, "is_local", False)) else None
             token = set_terminal_scope(
                 build_source_sandbox_scope(
                     source, config={"terminal": {_SOURCE_POLICY_KEY: policy}}
-                )
+                ),
+                profile_home=owner,
             )
         except TerminalPolicyUnavailable as exc:
             logger.warning("source sandbox policy unavailable: %s", exc)
