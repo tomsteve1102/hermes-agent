@@ -126,7 +126,7 @@ def _owner_ids_raw() -> list[str]:
 
 def _dispatch_send(args: dict) -> str:
     """Run the real send machinery (lazy import keeps this module cheap at discovery)."""
-    from tools.send_message_tool import send_message_tool
+    from gateway.outbound.send import send_message_tool
 
     return send_message_tool(args)
 
