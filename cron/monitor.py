@@ -86,6 +86,33 @@ def _write_last_output(job_id: str, output: str) -> None:
         logger.warning("Monitor: failed to persist last output for %r: %s", job_id, exc)
 
 
+def _monitor_url_auth_headers(url: str) -> dict[str, str]:
+    """[tamako-local] Bearer token for hosts that need one, else {}.
+
+    Anonymous GitHub API is capped at 60 req/h per IP; a monitor polling every few hours drifts
+    into ``403 rate limit exceeded`` for no user-visible reason (2026-11-19). The token is attached
+    ONLY when the host is exactly ``api.github.com`` — never to an arbitrary monitor target, since
+    the URL comes from an agent tool call and would otherwise leak GITHUB_TOKEN to whatever host
+    the agent (or a prompt injection) names.
+    """
+    try:
+        from urllib.parse import urlsplit
+
+        if (urlsplit(url).hostname or "").lower() != "api.github.com":
+            return {}
+        from agent.web_search_provider import get_provider_env
+
+        token = (get_provider_env("GITHUB_TOKEN") or "").strip()
+        if not token:
+            return {}
+        return {"Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28"}
+    except Exception as exc:
+        logger.debug("Monitor: auth header resolution skipped for %r: %s", url, exc)
+        return {}
+
+
 def _fetch_monitor_url(url: str) -> tuple[bool, str]:
     """Bounded GET of a monitor URL. Returns (ok, body-or-error).
 
@@ -108,7 +135,9 @@ def _fetch_monitor_url(url: str) -> tuple[bool, str]:
                 if not is_safe_url(current_url):
                     return False, ("monitor_url blocked: private/internal or unsafe destination "
                                    "(intranet monitors need security.allow_private_urls: true)")
-                with client.stream("GET", current_url) as resp:
+                # Per-hop: a redirect to another host must not inherit the previous hop's token.
+                headers = _monitor_url_auth_headers(current_url)
+                with client.stream("GET", current_url, headers=headers or None) as resp:
                     if resp.is_redirect:
                         location = resp.headers.get("location")
                         if not location:
