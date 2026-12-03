@@ -2952,6 +2952,26 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       finishedUnread: string
       backgroundRunning: string
       draftSession: string
+      statusWorking: string
+      statusNeedsYou: string
+      statusNeedsInput: string
+      statusDelegatingSimple: (count: number) => string
+      statusDelegatingAdvanced: (count: number) => string
+      statusBackgroundSimple: string
+      statusBackgroundAdvanced: string
+      popoverWorkingSimple: (count: number) => string
+      popoverWorkingAdvanced: (count: number) => string
+      popoverDelegatingSimple: (count: number) => string
+      popoverDelegatingAdvanced: (count: number) => string
+      taskStatusRunning: string
+      taskStatusDone: string
+      srDelegatingSimple: (count: number) => string
+      srDelegatingAdvanced: (count: number) => string
+      srAllTasksDoneSimple: string
+      srAllTasksDoneAdvanced: string
+      rollupNeedsYou: (count: number) => string
+      rollupWorking: (count: number) => string
+      rollupRunning: (count: number) => string
       handoffOrigin: (platform: string) => string
       ownedByProfile: (profile: string) => string
       renamed: string
@@ -4014,6 +4034,7 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
     thread: {
       loadingSession: string
       showEarlier: string
+      showNewer: string
       loadingResponse: string
       loadingLocalModel: (model: string) => string
       processingPrompt: string
