@@ -587,13 +587,36 @@ def _memory_parts(agent: Any) -> list[str]:
     return parts
 
 
+def _gateway_soul_part(agent: Any) -> str:
+    """External-gateway extra identity: SOUL_GATEWAY.md (SOUL.md's outbound
+    contract 5.1–5.6) appended only on non-local surfaces (qqbot / weixin and
+    any other messaging gateway; also covers ``cron``, which sends outbound).
+    Local CLI/TUI/desktop skip it so the stable prefix stays tight and the
+    per-platform prefixes each keep their own 100% cache hit. Missing file is
+    a no-op: the gateway just runs on SOUL.md's core sections."""
+    if (getattr(agent, "platform", None) or "").strip().lower() in ("", "cli", "tui", "desktop"):
+        return ""
+    home = _agent_home(agent)
+    gw_path = (Path(home) if home is not None else Path(get_hermes_home())) / "SOUL_GATEWAY.md"
+    if not gw_path.exists():
+        return ""
+    return (_pb._read_text_with_timeout(gw_path) or "").strip()
+
+
 def _identity_parts(agent: Any, ctx_len: Optional[int]) -> tuple[list[str], bool]:
     """SOUL.md (primary identity; cron keeps the persona while skipping cwd
     instructions, scoped to the agent's OWN home) or the default identity.
-    Returns ``(parts, soul_loaded)``."""
+    On external-gateway platforms SOUL_GATEWAY.md (outbound contract) is
+    appended after SOUL.md. Returns ``(parts, soul_loaded)``."""
     wants_soul = agent.load_soul_identity or not agent.skip_context_files
     _soul_content = _pb.load_soul_md(ctx_len, home_override=_agent_home(agent)) if wants_soul else None
-    return ([_soul_content], True) if _soul_content else ([DEFAULT_AGENT_IDENTITY], False)
+    if not _soul_content:
+        return [DEFAULT_AGENT_IDENTITY], False
+    parts = [_soul_content]
+    _gw = _gateway_soul_part(agent)
+    if _gw:
+        parts.append(_gw)
+    return parts, True
 
 
 def _guidance_parts(agent: Any) -> list[str]:
