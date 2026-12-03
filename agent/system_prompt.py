@@ -315,7 +315,10 @@ def _tool_guidance_block(agent: Any) -> Optional[str]:
 
 def _skills_prompt(agent: Any) -> str:
     """Skills index (empty without skills tools).  Focus mode demotes non-coding
-    categories to names-only — never hidden, every name stays visible."""
+    categories to names-only — never hidden, every name stays visible.
+    [tamako-local] ``agent.skills_index_compact`` additionally demotes a fixed
+    category list (or ``"all"``) to names-only, independent of focus posture —
+    the index alone was 14K chars and drowned the persona block."""
     if not any(name in agent.valid_tool_names for name in ['skills_list', 'skill_view', 'skill_manage']):
         return ""
     from tools import schemas as tool_schemas
@@ -325,6 +328,17 @@ def _skills_prompt(agent: Any) -> str:
         _compact_cats = coding_compact_skill_categories(platform=agent.platform, cwd=resolve_context_cwd())
     except Exception:
         _compact_cats = frozenset()
+    # [tamako-local] config-driven demotion: ``agent.skills_index_compact`` is a
+    # list of top-level category names demoted to names-only, independent of the
+    # focus posture.  (No "all" wildcard: the demote check in prompt_builder is
+    # an exact category-name match, so a fixed category list is the supported form.)
+    try:
+        from hermes_cli.config import load_config_readonly
+        _raw = ((load_config_readonly() or {}).get("agent", {}) or {}).get("skills_index_compact")
+        if isinstance(_raw, (list, tuple)) and _raw:
+            _compact_cats = frozenset(_compact_cats) | frozenset(str(c).strip() for c in _raw)
+    except Exception:
+        pass
     return _pb.build_skills_system_prompt(available_tools=agent.valid_tool_names, available_toolsets=avail_toolsets,
                                          compact_categories=_compact_cats or None, skills_dir_override=_agent_skills_dir(agent))
 
