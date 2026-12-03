@@ -1,7 +1,7 @@
 """[tamako-local] ``relay_to_owner`` — relay ONE message from a non-owner chat to the owner.
 
 Context: a group chat or a non-owner DM runs its ``terminal`` / ``file`` /
-``execute_code`` inside the offline docker sandbox (``tools/terminal_scope.py``
+``execute_code`` inside the offline docker sandbox (``terminal_backends/terminal_scope.py``
 ``terminal.source_policy``), so it has neither the host send machinery nor any
 credential.  That correctly kills the ability to reach the host — but it also
 kills the ordinary social act of "帮我给 Tom 带句话".
@@ -116,7 +116,7 @@ def _read_relay_config() -> dict:
 def _owner_ids_raw() -> list[str]:
     """``terminal.source_policy.owner_ids`` verbatim (case preserved — ids are case-sensitive)."""
     try:
-        from tools.terminal_scope import read_source_policy
+        from terminal_backends.terminal_scope import read_source_policy
 
         policy = read_source_policy()
     except Exception:  # pragma: no cover - config read failure

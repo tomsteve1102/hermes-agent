@@ -7,7 +7,7 @@ import json
 import re
 from typing import List, Optional
 
-from tools import write_approval as wa
+from approval import write_approval as wa
 
 # Bare absolute paths inside a pending record (summary, matched entry) are context for the
 # approver, not a delivery. The gateway's ``extract_local_files`` auto-attaches any bare path
@@ -204,7 +204,8 @@ def _set_approval(subsystem: str, rest: list[str], set_mode_fn) -> str:
         return (f"To change the {subsystem} approval gate, run:\n"
                 f"  hermes config set {subsystem}.write_approval {val}")
     try:
-        set_mode_fn(enabled)
+        if set_mode_fn(enabled) is False:  # the setter already said why
+            return f"{subsystem}.write_approval was not changed."
     except Exception as e:
         return f"Failed to set {subsystem}.write_approval: {e}"
     return f"{subsystem}.write_approval set to '{'on' if enabled else 'off'}'."

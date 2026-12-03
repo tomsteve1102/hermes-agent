@@ -53,12 +53,12 @@ async def test_preprocess_appends_short_openid_for_shared_qq_group():
     才能把一条群消息直接对齐到认人表里的成员（[tamako-local] 2026-11-03）。"""
     runner = _make_runner(
         GatewayConfig(
-            platforms={Platform.QQBOT: PlatformConfig(enabled=True)},
+            platforms={Platform("qqbot"): PlatformConfig(enabled=True)},
             group_sessions_per_user=False,
         )
     )
     source = SessionSource(
-        platform=Platform.QQBOT,
+        platform=Platform("qqbot"),
         chat_id="BF653803A09671D398ADC0DE9F0887B8",
         chat_name="Tom的猫窝",
         chat_type="group",

@@ -20,8 +20,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from tools import terminal_scope as ts
-from tools.terminal_scope import (
+from terminal_backends import terminal_scope as ts
+from terminal_backends.terminal_scope import (
     TerminalPolicyRefusal,
     TerminalPolicyUnavailable,
     build_source_sandbox_scope,

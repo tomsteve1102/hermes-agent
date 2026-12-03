@@ -28,7 +28,7 @@ class GatewayBackgroundMixin:
         """Profile-scoping wrapper around the background agent task (mirrors ``_run_agent``)."""
         # [tamako-local] Background tasks carry the same per-source sandbox policy as the main
         # turn: without this, a /bg started from a group still runs with the host terminal.
-        from tools.terminal_scope import install_source_sandbox_scope
+        from terminal_backends.terminal_scope import install_source_sandbox_scope
         from tools.media_delivery import bind_turn_media
 
         with (

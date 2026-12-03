@@ -315,7 +315,7 @@ def test_container_form_path_is_mapped_and_accepted(monkeypatch, tmp_path):
     f = docs / "x.pdf"
     f.write_bytes(b"%PDF")
     monkeypatch.setenv("HERMES_HOME", str(home))
-    import tools.credential_files as cf
+    import terminal_backends.credential_files as cf
     monkeypatch.setattr(
         cf, "from_agent_visible_cache_path",
         lambda p, container_base="/root/.hermes": (str(f) if str(p).startswith("/root/.hermes/") else p),

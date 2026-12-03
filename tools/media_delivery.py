@@ -16,7 +16,7 @@ One chokepoint for three questions that must never be answered in two places:
     (:func:`DeliveryMedia.neutralize_directives`), and the only ``MEDIA:`` a relay
     carries is one WE appended from a validated inbox file.
 
-Reused pieces (do not rewrite): ``tools/terminal_tool_lifecycle.ensure_task_env``
+Reused pieces (do not rewrite): ``terminal_backends/lifecycle.ensure_task_env``
 / ``get_active_env`` (bring the sandbox up and hand back its env), and the
 bounded in-container read pattern from ``tools/image_source._resolve_container_fallback``.
 """
@@ -156,7 +156,7 @@ def _as_int(value, default: int) -> int:
 def local_backend() -> bool:
     """True when the terminal runs directly on the host (no sandbox to pull from)."""
     try:
-        from tools.terminal_scope import terminal_env
+        from terminal_backends.terminal_scope import terminal_env
         return (terminal_env("TERMINAL_ENV", "local") or "local").strip().lower() in ("", "local")
     except Exception:
         return True
@@ -168,7 +168,7 @@ def _active_sandbox_env(task_id: Optional[str]):
         return None
     try:
         from tools.terminal_tool import ensure_task_env
-        from tools.terminal_tool_lifecycle import get_active_env
+        from terminal_backends.lifecycle import get_active_env
         ensure_task_env(task_id)
         return get_active_env(task_id)
     except Exception:
@@ -373,7 +373,7 @@ class DeliveryMedia:
         # plain host path passes through unchanged.
         candidate = text
         try:
-            from tools.credential_files import from_agent_visible_cache_path
+            from terminal_backends.credential_files import from_agent_visible_cache_path
             candidate = from_agent_visible_cache_path(text)
         except Exception:  # pragma: no cover
             candidate = text
