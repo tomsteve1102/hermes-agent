@@ -1126,6 +1126,24 @@ class QQAdapter(OwnAccessPolicyMixin, BasePlatformAdapter):
         return int(match.group(1)) * mult[match.group(2)]
 
     @staticmethod
+    def _quote_author_label(element: Any) -> str:
+        """Human-readable sender label for one quoted ``msg_elements`` entry.
+
+        Prefers nickname + openid prefix (mirrors the gateway's ``[nick#openid]`` sender prefix);
+        falls back to whichever half exists. Unknown senders are labelled explicitly rather than
+        inheriting the quoting user's identity.
+        """
+        author = element.get("author") if isinstance(element, dict) and isinstance(element.get("author"), dict) else {}
+        name = str(author.get("nickname") or author.get("name") or "").strip()
+        oid = str(author.get("member_openid") or author.get("id") or "").strip()
+        short = f"#{oid[:8]}" if oid else ""
+        if name and short:
+            return f"{name}{short}"
+        if name or short:
+            return name or short
+        return "发送者未知"
+
+    @staticmethod
     def _quoted_member_openid(d: Any) -> str:
         """Author openid of the quoted message (``message_type=103`` → ``msg_elements[].author``)."""
         if not isinstance(d, dict):
@@ -1541,13 +1559,19 @@ class QQAdapter(OwnAccessPolicyMixin, BasePlatformAdapter):
             return empty
 
         elements = [e for e in elements if isinstance(e, dict)]
-        quoted_text_parts = [t for t in (str(e.get("content", "")).strip() for e in elements) if t]
+        # Each element carries its own ``author`` (see _quoted_member_openid). Flattening the
+        # elements into one blob made every quoted line read as if the *quoting* user wrote it;
+        # keep a per-line sender label so attribution survives multi-sender quote records.
+        quoted_lines = [
+            f"[引用·{self._quote_author_label(e)}] {text}"
+            for e, text in ((e, str(e.get("content", "")).strip()) for e in elements) if text
+        ]
         all_attachments = [
             a for e in elements if isinstance(e.get("attachments"), list) for a in e["attachments"] if isinstance(a, dict)]
         att_result = await self._process_attachments(all_attachments)
         quoted_images = att_result.get("image_urls") or []
 
-        lines: list[str] = [" ".join(quoted_text_parts)] if quoted_text_parts else []
+        lines: list[str] = list(quoted_lines)
         lines.extend(att_result.get("voice_transcripts") or [])
         if att_result.get("attachment_info"):
             lines.append(att_result["attachment_info"])
